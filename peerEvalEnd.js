@@ -1,10 +1,41 @@
+const k_STEPS_SHEET = 'Steps';
+const k_VARS_SHEET = 'Script Vars';
+const k_STUDENTS_SHEET = 'Students';
+const k_TEAMS_SHEET = 'Teams';
+
+function onOpen() {
+    const ui = SpreadsheetApp.getUi();
+    const menu = ui.createMenu('Peer Eval Tools');
+    menu.addItem('Grade Students', 'gradeStudents');
+    menu.addItem('Generate Individual Docs', 'generatePeerEvalDocs');
+    menu.addItem('Publish Individual Docs', 'shareFeedbackDocs');
+    menu.addItem('Get Template IDs', 'getTemplateIDs');
+    menu.addToUi();
+}
+
+function authorizeScript() {
+    updateProgress(1);
+
+    return;
+}
+
+function updateProgress(index, value = true) {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    const dataSheet = ss.getSheetByName(k_STEPS_SHEET);
+
+    const checkBoxRange = dataSheet.getRange(index, 5);
+
+    checkBoxRange.setValue(true);
+}
+
 function validateScript() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const allSheets = ss.getSheets();
 
     getTemplateIDs();
 
-    const variablesSheet = ss.getSheetByName("Script Variables");
+    const variablesSheet = ss.getSheetByName(k_VARS_SHEET);
 
     let status = true;
 
@@ -17,41 +48,27 @@ function validateScript() {
 
         const sheetUI = SpreadsheetApp.getUi();
 
-        const error = sheetUI.alert("Error Accessing Templates. Check Script Variables TAB.");
+        const error = sheetUI.alert("Error Accessing Templates. Check Script Vars TAB.");
 
         return;
     }
     finally {
-        const stepsSheet = ss.getSheetByName("Steps");
-        const stepsDataRange = stepsSheet.getRange(2, 5);
-        stepsDataRange.setValue(status);
+        updateProgress(2, status);
     }
 }
 
-function shareFeedbackDocs() {
+function getTemplateIDs() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const studnetsSheet = ss.getSheetByName('Students');
-    let studentCount = studnetsSheet.getLastRow() - 1;
-    let docURLSRange = studnetsSheet.getRange(2, 1, studentCount, 4).getValues();
+    const allSheets = ss.getSheets();
 
-    //studentCount = 1;
-    for (let i = 0; i < studentCount; i++) {
-        const email = docURLSRange[i][0] + "@g.rit.edu";
-        //Logger.log(email);
+    const variablesSheet = ss.getSheetByName(k_VARS_SHEET);
+    const docTemplateURL = variablesSheet.getRange(3, 2).getValue();
+    const templateFile = DocumentApp.openByUrl(docTemplateURL);
 
-        //
-        //  Stop here if testing
-        //
-        //continue;
-        const feedbackDoc = DocumentApp.openByUrl(docURLSRange[i][3]);
-        let docAsFile = DriveApp.getFileById(feedbackDoc.getId());
-        //feedbackDoc.addViewer("email"); //<--- Can share with this, but it won't send an email notification
+    const templateID = templateFile.getId();
 
-        //Will notify them with an email. <--- Commented out to prevent accidentally sending until ready.
-        docAsFile.addViewer(email); //Will need to append @g.rit.edu to the username
-    }
-
-    //updateProgress(8);
+    let studentDataRange = variablesSheet.getRange(2, 2);
+    studentDataRange.setValue(templateID);
 }
 
 function gradeStudents() {
@@ -83,7 +100,7 @@ function gradeStudents() {
     }
     //students.sort();
 
-    let studentsSheet = ss.getSheetByName("Students");
+    let studentsSheet = ss.getSheetByName(k_STUDENTS_SHEET);
     let studentCount = studentsSheet.getLastRow() - 1;
     const classRoster = studentsSheet.getRange(2, 1, studentCount).getValues();
 
@@ -106,24 +123,24 @@ function gradeStudents() {
     //
     studentsSheet.getRange(2, 5, studentCount).setValues(grades);
 
-    //updateProgress(4);
+    updateProgress(4);
 }
 
-function betterGeneratePeerEvalDocs() {
+function generatePeerEvalDocs() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const allSheets = ss.getSheets();
 
     //
     //  Have to get new links to docs
     //
-    const variablesSheet = ss.getSheetByName("Script Variables");
+    const variablesSheet = ss.getSheetByName(k_VARS_SHEET);
     const docTemplateID = variablesSheet.getRange(2, 2).getValue();
     const googleDocTemplate = DriveApp.getFileById(docTemplateID);
 
-    const teamSheet = ss.getSheetByName("Teams");
+    const teamSheet = ss.getSheetByName(k_TEAMS_SHEET);
     const groupFolderIDs = teamSheet.getRange(2, 3, teamSheet.getLastRow() - 1).getValues();
 
-    const studentsSheet = ss.getSheetByName("Students");
+    const studentsSheet = ss.getSheetByName(k_STUDENTS_SHEET);
     let studentCount = studentsSheet.getLastRow() - 1;
     const studentData = studentsSheet.getRange(2, 2, studentCount, 2).getValues();
     let studentFeedbackData = [];
@@ -291,35 +308,34 @@ function betterGeneratePeerEvalDocs() {
     studentDataRange.clear({ contentsOnly: true });
     studentDataRange.setValues(links);
 
-    //updateProgress(6);
+    updateProgress(6);
 }
 
-function getTemplateIDs() {
+function shareFeedbackDocs() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const allSheets = ss.getSheets();
+    const studnetsSheet = ss.getSheetByName(k_STUDENTS_SHEET);
+    let studentCount = studnetsSheet.getLastRow() - 1;
+    let docURLSRange = studnetsSheet.getRange(2, 1, studentCount, 4).getValues();
 
-    const variablesSheet = ss.getSheetByName("Script Variables");
-    const docTemplateURL = variablesSheet.getRange(3, 2).getValue();
-    const templateFile = DocumentApp.openByUrl(docTemplateURL);
+    //studentCount = 1;
+    for (let i = 0; i < studentCount; i++) {
+        const email = docURLSRange[i][0] + "@g.rit.edu";
+        //Logger.log(email);
 
-    const templateID = templateFile.getId();
+        //
+        //  Stop here if testing
+        //
+        //continue;
+        const feedbackDoc = DocumentApp.openByUrl(docURLSRange[i][3]);
+        let docAsFile = DriveApp.getFileById(feedbackDoc.getId());
+        //feedbackDoc.addViewer("email"); //<--- Can share with this, but it won't send an email notification
 
-    let studentDataRange = variablesSheet.getRange(2, 2);
-    studentDataRange.setValue(templateID);
+        //Will notify them with an email. <--- Commented out to prevent accidentally sending until ready.
+        docAsFile.addViewer(email); //Will need to append @g.rit.edu to the username
+    }
+
+    updateProgress(8);
 }
 
-function getLastStepStatus(lastStepIndex) {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const allSheets = ss.getSheets();
 
-    const stepsSheet = ss.getSheetByName("Steps");
 
-    const rowIndex = (lastStepIndex + 1) * 2;
-
-    const stepsDataRange = stepsSheet.getRange(rowIndex, 5);
-
-    const status = stepsDataRange.getValue();
-
-    //Logger.log(status);
-    return status;
-}

@@ -1,4 +1,4 @@
-const k_NAME_SHEET = 'NAME';
+const k_STEPS_SHEET = 'Steps';
 const k_VARS_SHEET = 'Script Vars';
 
 
@@ -16,14 +16,14 @@ function authorizeScript() {
   return;
 }
 
-function updateProgress(index) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+function updateProgress(index, value = true) {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  const dataSheet = ss.getSheetByName(k_TOOLS_SHEET);
+    const dataSheet = ss.getSheetByName(k_STEPS_SHEET);
 
-  const checkBoxRange = dataSheet.getRange(index * 2, 4);
+    const checkBoxRange = dataSheet.getRange(index, 5);
 
-  checkBoxRange.setValue(true);
+    checkBoxRange.setValue(true);
 }
 
 function getFolderLocation() {
@@ -44,3 +44,19 @@ function getFolderLocation() {
 
 function getIdFromUrl(url) { return url.match(/[-\w]{25,}/); }
 //#endregion
+
+function getLastStepStatus(lastStepIndex) {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const allSheets = ss.getSheets();
+
+    const stepsSheet = ss.getSheetByName(k_STEPS_SHEET);
+
+    const rowIndex = (lastStepIndex + 1) * 2;
+
+    const stepsDataRange = stepsSheet.getRange(rowIndex, 5);
+
+    const status = stepsDataRange.getValue();
+
+    //Logger.log(status);
+    return status;
+}
